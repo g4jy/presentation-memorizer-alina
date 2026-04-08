@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>발표 암기 연습 — Alina</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; padding: 0; font-family: 'Noto Sans KR', -apple-system, sans-serif; }
+  #root { min-height: 100vh; }
+</style>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="env,react">
+const { useState, useEffect, useRef } = React;
+
+const SCRIPTS = {
+  1: {
+    title: "청소년의 인터넷 중독과 학교 생활",
+    lines: [
+      "안녕하십니까. 알리나라고 합니다.",
+      "저는 오늘 청소년의 인터넷 중독과 학교 생활 적응과의 관계에 대해서 말씀드리려고 합니다.",
+      "발표 내용을 세 부분으로 나누어서 설명하겠습니다.",
+      "먼저 청소년의 인터넷 실태에 대해 말씀드리고",
+      "다음으로 인터넷 중독과 문제 행동을 살펴보겠습니다.",
+      "끝으로 인터넷 중독 수준과 학교 생활과의 상관관계에 대해서 말씀드리겠습니다.",
+      "질문은 발표가 끝난 후에 해 주십시오.",
+      "(발표)",
+      "지금까지 청소년의 인터넷 중독과 학교 생활 적응과의 관계에 대해서 살펴보았습니다.",
+      "이상으로 제 발표를 마치겠습니다.",
+      "지금까지 제 발표를 들어주셔서 감사합니다.",
+      "질문이나 의견이 있으면 말씀해 주십시오.",
+    ],
+  },
+  2: {
+    title: "도시 환경을 위한 녹지 확보 방안",
+    lines: [
+      "안녕하십니까. 알리나라고 합니다.",
+      "저는 오늘 쾌적한 도시 환경을 위한 녹지 확보 방안에 대해서 말씀드리려고 합니다.",
+      "발표 내용을 네 부분으로 나누어서 설명하겠습니다.",
+      "먼저 도시 녹지의 개념을 말씀드리고",
+      "다음으로 도시 녹지의 필요성 및 효과를 살펴보겠습니다.",
+      "그 다음으로 도시 녹지의 현황을 살펴본 후에",
+      "끝으로 도시 녹지의 확보 방안에 대해서 말씀드리겠습니다.",
+      "질문은 발표가 끝난 후에 해 주십시오.",
+      "(발표)",
+      "지금까지 쾌적한 도시 환경을 위한 녹지 확보 방안에 대해서 살펴보았습니다.",
+      "이상으로 제 발표를 마치겠습니다.",
+      "지금까지 제 발표를 들어주셔서 감사합니다.",
+      "질문이나 의견이 있으시면 말씀해주십시오.",
+    ],
+  },
+};
+
+const STAGES = [
+  { id: 0, label: "전체 읽기", desc: "소리 내어 3번 읽기", icon: "📖", blankRatio: 0 },
+  { id: 1, label: "핵심어 가리기", desc: "주요 단어 30% 빈칸", icon: "🔍", blankRatio: 0.3 },
+  { id: 2, label: "절반 가리기", desc: "단어 50% 빈칸", icon: "🧩", blankRatio: 0.5 },
+  { id: 3, label: "초성 힌트", desc: "첫 글자만 보이기", icon: "💡", blankRatio: -1 },
+  { id: 4, label: "문장 시작만", desc: "첫 2어절만 보이기", icon: "🚀", blankRatio: -2 },
+  { id: 5, label: "완전 암기", desc: "아무것도 안 보고 말하기", icon: "🏆", blankRatio: 1 },
+  { id: 6, label: "시험 직전 확인", desc: "빠르게 훑기", icon: "⚡", blankRatio: 0 },
+];
+
+function getInitialConsonant(char) {
+  const code = char.charCodeAt(0);
+  if (code < 0xAC00 || code > 0xD7A3) return char;
+  const initials = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+  return initials[Math.floor((code - 0xAC00) / 588)];
+}
+
+function processLine(line, blankRatio, seed) {
+  if (line === "(발표)") return [{ text: "(발표)", blank: false }];
+  const words = line.split(/(\s+)/);
+  if (blankRatio === 0) return words.map(w => ({ text: w, blank: false }));
+  if (blankRatio === 1) return words.map(w => /\s+/.test(w) ? { text: w, blank: false } : { text: w, blank: true });
+  if (blankRatio === -1) {
+    return words.map(w => {
+      if (/\s+/.test(w)) return { text: w, blank: false };
+      if (w.length <= 1) return { text: w, blank: false };
+      const first = getInitialConsonant(w[0]);
+      return { text: w, hint: first + "___", blank: true };
+    });
+  }
+  if (blankRatio === -2) {
+    const realWords = words.filter(w => !/\s+/.test(w));
+    const showCount = Math.min(2, realWords.length);
+    let shown = 0;
+    return words.map(w => {
+      if (/\s+/.test(w)) return { text: w, blank: false };
+      if (shown < showCount) { shown++; return { text: w, blank: false }; }
+      return { text: w, blank: true };
+    });
+  }
+  let s = seed;
+  const rng = () => { s = (s * 16807 + 0) % 2147483647; return (s - 1) / 2147483646; };
+  const realWords = words.filter(w => !/\s+/.test(w));
+  const blankCount = Math.max(1, Math.round(realWords.length * blankRatio));
+  const indices = realWords.map((_, i) => i);
+  for (let i = indices.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [indices[i], indices[j]] = [indices[j], indices[i]];
+  }
+  const blankSet = new Set(indices.slice(0, blankCount));
+  let rIdx = 0;
+  return words.map(w => {
+    if (/\s+/.test(w)) return { text: w, blank: false };
+    const isBlank = blankSet.has(rIdx);
+    rIdx++;
+    return { text: w, blank: isBlank };
+  });
+}
+
+function WordSpan({ word, revealed, onReveal, stageId }) {
+  if (!word.blank) return <span style={{ color: "var(--text)" }}>{word.text}</span>;
+  if (revealed) return <span style={{ color: "#22c55e", fontWeight: 600, transition: "color 0.3s" }}>{word.text}</span>;
+  const display = word.hint || "____";
+  return (
+    <span onClick={onReveal} style={{
+      background: stageId === 5 ? "transparent" : "var(--blank-bg)",
+      color: stageId === 5 ? "transparent" : "var(--blank-text)",
+      borderRadius: 4, padding: "1px 6px", cursor: "pointer", fontFamily: "inherit",
+      borderBottom: stageId === 5 ? "2px dashed var(--border)" : "none",
+      minWidth: stageId === 5 ? 40 : "auto", display: "inline-block",
+      transition: "all 0.2s", userSelect: "none",
+    }}>
+      {stageId === 5 ? "\u00A0\u00A0\u00A0\u00A0" : display}
+    </span>
+  );
+}
+
+function LineBlock({ line, lineIdx, blankRatio, stageId, readCount, onLineRead, seed }) {
+  const [revealed, setRevealed] = useState(new Set());
+  const words = processLine(line, blankRatio, seed + lineIdx * 1000);
+  const blanks = words.filter(w => w.blank).length;
+  const allRevealed = blanks > 0 && revealed.size >= blanks;
+  useEffect(() => { setRevealed(new Set()); }, [stageId, blankRatio, seed]);
+  const revealAll = () => { const s = new Set(); words.forEach((_, i) => { if (words[i].blank) s.add(i); }); setRevealed(s); };
+  const isReading = stageId === 0;
+  const done = isReading ? (readCount || 0) >= 3 : allRevealed;
+
+  return (
+    <div style={{
+      display: "flex", gap: 12, alignItems: "flex-start",
+      padding: "10px 14px", borderRadius: 10,
+      background: done ? "var(--done-bg)" : "var(--line-bg)",
+      border: `1px solid ${done ? "var(--done-border)" : "var(--border)"}`,
+      transition: "all 0.3s", marginBottom: 6,
+    }}>
+      <div style={{ minWidth: 24, textAlign: "center", fontSize: 13, color: "var(--muted)", paddingTop: 2, fontWeight: 700 }}>{lineIdx + 1}</div>
+      <div style={{ flex: 1, fontSize: 17, lineHeight: 1.8, letterSpacing: 0.2, wordBreak: "keep-all" }}>
+        {words.map((w, i) => <WordSpan key={`${seed}-${i}`} word={w} stageId={stageId} revealed={revealed.has(i)} onReveal={() => setRevealed(prev => new Set(prev).add(i))} />)}
+      </div>
+      <div style={{ display: "flex", gap: 4, alignItems: "center", flexShrink: 0 }}>
+        {isReading && (
+          <button onClick={onLineRead} style={{
+            background: done ? "var(--done-border)" : "var(--accent)", color: "#fff",
+            border: "none", borderRadius: 6, padding: "4px 10px", fontSize: 12,
+            cursor: "pointer", fontWeight: 600, whiteSpace: "nowrap",
+          }}>✓ {readCount || 0}/3</button>
+        )}
+        {blanks > 0 && !isReading && !allRevealed && (
+          <button onClick={revealAll} style={{
+            background: "none", border: "1px solid var(--border)", borderRadius: 6,
+            padding: "3px 8px", fontSize: 11, cursor: "pointer", color: "var(--muted)",
+          }}>보기</button>
+        )}
+        {done && <span style={{ fontSize: 14 }}>✅</span>}
+      </div>
+    </div>
+  );
+}
+
+function QuickReview({ script }) {
+  const [mode, setMode] = useState("scroll");
+  const [coverIdx, setCoverIdx] = useState(0);
+  const [flashIdx, setFlashIdx] = useState(0);
+  const [showFlash, setShowFlash] = useState(false);
+  const lines = script.lines;
+
+  return (
+    <div>
+      <div style={{ display: "flex", gap: 6, marginBottom: 14 }}>
+        {[
+          { id: "scroll", label: "📜 전체 훑기" },
+          { id: "cover", label: "🪟 한 줄씩 열기" },
+          { id: "flash", label: "⚡ 플래시카드" },
+        ].map(m => (
+          <button key={m.id} onClick={() => { setMode(m.id); setCoverIdx(0); setFlashIdx(0); setShowFlash(false); }}
+            style={{
+              flex: 1, background: mode === m.id ? "var(--accent)" : "var(--card)",
+              color: mode === m.id ? "#fff" : "var(--muted)",
+              border: `1px solid ${mode === m.id ? "var(--accent)" : "var(--border)"}`,
+              borderRadius: 8, padding: "10px 6px", cursor: "pointer", fontSize: 13, fontWeight: 600,
+            }}>{m.label}</button>
+        ))}
+      </div>
+
+      {mode === "scroll" && (
+        <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 12, padding: "16px 20px", lineHeight: 2.1, fontSize: 16 }}>
+          {lines.map((l, i) => (
+            <div key={i} style={{ display: "flex", gap: 8 }}>
+              <span style={{ color: "var(--accent)", fontWeight: 700, fontSize: 12, minWidth: 20, paddingTop: 4 }}>{i + 1}</span>
+              <span style={{ color: l === "(발표)" ? "var(--muted)" : "var(--text)" }}>{l}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {mode === "cover" && (
+        <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 12, padding: "16px 20px" }}>
+          {lines.map((l, i) => (
+            <div key={i} style={{
+              display: "flex", gap: 8, padding: "6px 0",
+              opacity: i <= coverIdx ? 1 : 0.12, filter: i <= coverIdx ? "none" : "blur(4px)",
+              transition: "all 0.35s ease", lineHeight: 1.8, fontSize: 16,
+            }}>
+              <span style={{ color: "var(--accent)", fontWeight: 700, fontSize: 12, minWidth: 20, paddingTop: 4 }}>{i + 1}</span>
+              <span>{l}</span>
+            </div>
+          ))}
+          <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 16 }}>
+            <button onClick={() => setCoverIdx(Math.max(0, coverIdx - 1))} disabled={coverIdx === 0}
+              style={{ background: "var(--line-bg)", border: "1px solid var(--border)", borderRadius: 8, padding: "8px 20px", cursor: coverIdx === 0 ? "not-allowed" : "pointer", color: "var(--text)", fontSize: 14, fontWeight: 600, opacity: coverIdx === 0 ? 0.4 : 1 }}>↑ 이전</button>
+            <button onClick={() => setCoverIdx(Math.min(lines.length - 1, coverIdx + 1))} disabled={coverIdx >= lines.length - 1}
+              style={{ background: "var(--accent)", border: "none", borderRadius: 8, padding: "8px 20px", cursor: coverIdx >= lines.length - 1 ? "not-allowed" : "pointer", color: "#fff", fontSize: 14, fontWeight: 600, opacity: coverIdx >= lines.length - 1 ? 0.5 : 1 }}>다음 줄 ↓</button>
+          </div>
+          <div style={{ textAlign: "center", marginTop: 8, fontSize: 12, color: "var(--muted)" }}>{coverIdx + 1} / {lines.length}</div>
+        </div>
+      )}
+
+      {mode === "flash" && (
+        <div style={{ textAlign: "center" }}>
+          <div style={{
+            background: "var(--card)", border: "1px solid var(--border)", borderRadius: 16,
+            padding: "32px 24px", minHeight: 180, display: "flex", flexDirection: "column",
+            alignItems: "center", justifyContent: "center",
+          }}>
+            <div style={{ fontSize: 12, color: "var(--accent)", fontWeight: 700, marginBottom: 12 }}>{flashIdx + 1}번째 문장</div>
+            {flashIdx > 0 && (
+              <div style={{ fontSize: 13, color: "var(--muted)", marginBottom: 12, fontStyle: "italic", maxWidth: 500 }}>
+                이전: {lines[flashIdx - 1]}
+              </div>
+            )}
+            {!showFlash ? (
+              <button onClick={() => setShowFlash(true)} style={{
+                background: "var(--accent)", color: "#fff", border: "none", borderRadius: 10,
+                padding: "14px 36px", fontSize: 16, fontWeight: 700, cursor: "pointer",
+              }}>🤔 터치해서 확인</button>
+            ) : (
+              <div style={{ fontSize: 18, lineHeight: 1.8, fontWeight: 500, maxWidth: 500, animation: "fadeIn 0.3s ease" }}>{lines[flashIdx]}</div>
+            )}
+          </div>
+          <style>{`@keyframes fadeIn { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:translateY(0) } }`}</style>
+          <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 14 }}>
+            <button onClick={() => { setFlashIdx(Math.max(0, flashIdx - 1)); setShowFlash(false); }} disabled={flashIdx === 0}
+              style={{ background: "var(--line-bg)", border: "1px solid var(--border)", borderRadius: 8, padding: "8px 20px", cursor: flashIdx === 0 ? "not-allowed" : "pointer", color: "var(--text)", fontSize: 14, fontWeight: 600, opacity: flashIdx === 0 ? 0.4 : 1 }}>← 이전</button>
+            <button onClick={() => { setFlashIdx(Math.min(lines.length - 1, flashIdx + 1)); setShowFlash(false); }} disabled={flashIdx >= lines.length - 1}
+              style={{ background: "var(--accent)", border: "none", borderRadius: 8, padding: "8px 20px", cursor: flashIdx >= lines.length - 1 ? "not-allowed" : "pointer", color: "#fff", fontSize: 14, fontWeight: 600, opacity: flashIdx >= lines.length - 1 ? 0.5 : 1 }}>다음 →</button>
+          </div>
+          <div style={{ marginTop: 8, fontSize: 12, color: "var(--muted)" }}>{flashIdx + 1} / {lines.length}</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function App() {
+  const [topic, setTopic] = useState(null);
+  const [stage, setStage] = useState(0);
+  const [readCounts, setReadCounts] = useState({});
+  const [elapsed, setElapsed] = useState(0);
+  const [started, setStarted] = useState(false);
+  const [seed, setSeed] = useState(7);
+  const timerRef = useRef(null);
+
+  useEffect(() => {
+    if (started) { timerRef.current = setInterval(() => setElapsed(e => e + 1), 1000); return () => clearInterval(timerRef.current); }
+  }, [started]);
+
+  const resetTopic = () => { setStage(0); setReadCounts({}); setElapsed(0); setStarted(false); clearInterval(timerRef.current); setSeed(7); };
+  const handleLineRead = (i) => { if (!started) setStarted(true); setReadCounts(p => ({ ...p, [i]: (p[i] || 0) + 1 })); };
+  const shuffleBlanks = () => setSeed(Date.now() % 100000);
+
+  const script = topic ? SCRIPTS[topic] : null;
+  const stageInfo = STAGES[stage];
+  const isRandomStage = stageInfo && (stageInfo.id === 1 || stageInfo.id === 2);
+  const allLinesDone = script ? script.lines.every((_, i) => (readCounts[i] || 0) >= 3) : false;
+  const canAdvance = stageInfo?.id === 0 ? allLinesDone : true;
+  const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
+  const CSS = `
+    :root { --bg:#0f1117;--text:#e8e6e3;--muted:#888;--accent:#6366f1;--border:#2a2d35;--line-bg:#181a20;--done-bg:#0d2818;--done-border:#22c55e40;--blank-bg:#6366f130;--blank-text:#818cf8;--card:#181a20; }
+    @media(prefers-color-scheme:light){ :root { --bg:#f7f7f8;--text:#1a1a2e;--muted:#888;--accent:#6366f1;--border:#e0e0e6;--line-bg:#fff;--done-bg:#ecfdf5;--done-border:#22c55e60;--blank-bg:#6366f118;--blank-text:#4f46e5;--card:#fff; } }
+    *{box-sizing:border-box;margin:0} button{font-family:inherit} button:hover{opacity:0.85}
+    body { background: var(--bg); }
+  `;
+
+  if (!topic) {
+    return (
+      <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 24, background: "var(--bg)", color: "var(--text)", fontFamily: "'Noto Sans KR', sans-serif" }}>
+        <style>{CSS}</style>
+        <div style={{ fontSize: 48, marginBottom: 8 }}>🎤</div>
+        <h1 style={{ fontSize: 26, fontWeight: 900, marginBottom: 4 }}>발표 암기 연습</h1>
+        <p style={{ color: "var(--muted)", marginBottom: 36, fontSize: 14 }}>Алина, 주제를 선택하세요</p>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, width: "100%", maxWidth: 420 }}>
+          {[1, 2].map(id => (
+            <button key={id} onClick={() => { setTopic(id); resetTopic(); }} style={{
+              background: "var(--card)", border: "1px solid var(--border)", borderRadius: 14,
+              padding: "20px 24px", cursor: "pointer", textAlign: "left", color: "var(--text)",
+            }}>
+              <div style={{ fontSize: 12, color: "var(--accent)", fontWeight: 700, marginBottom: 4 }}>과제 {id}</div>
+              <div style={{ fontSize: 16, fontWeight: 600 }}>{SCRIPTS[id].title}</div>
+              <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 4 }}>{SCRIPTS[id].lines.length}문장</div>
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ minHeight: "100vh", background: "var(--bg)", color: "var(--text)", fontFamily: "'Noto Sans KR', sans-serif", padding: "16px 16px 80px" }}>
+      <style>{CSS}</style>
+
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", maxWidth: 700, margin: "0 auto 16px" }}>
+        <button onClick={() => { setTopic(null); resetTopic(); }} style={{ background: "none", border: "none", color: "var(--muted)", cursor: "pointer", fontSize: 14 }}>← 주제 선택</button>
+        <div style={{ fontSize: 14, color: "var(--muted)", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>⏱ {fmt(elapsed)}</div>
+      </div>
+
+      <div style={{ maxWidth: 700, margin: "0 auto" }}>
+        <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 16 }}>
+          <span style={{ color: "var(--accent)", marginRight: 8 }}>과제 {topic}</span>{script.title}
+        </h2>
+
+        <div style={{ display: "flex", gap: 4, overflowX: "auto", paddingBottom: 8, marginBottom: 16 }}>
+          {STAGES.map(s => (
+            <button key={s.id} onClick={() => { setStage(s.id); setReadCounts({}); setSeed(Date.now() % 100000); }} style={{
+              background: stage === s.id ? "var(--accent)" : "var(--card)",
+              color: stage === s.id ? "#fff" : "var(--muted)",
+              border: `1px solid ${stage === s.id ? "var(--accent)" : "var(--border)"}`,
+              borderRadius: 10, padding: "8px 12px", cursor: "pointer", whiteSpace: "nowrap", fontSize: 12, fontWeight: 600, flexShrink: 0,
+            }}>
+              <div>{s.icon}</div><div style={{ marginTop: 2 }}>{s.label}</div>
+            </button>
+          ))}
+        </div>
+
+        <div style={{
+          background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10,
+          padding: "12px 16px", marginBottom: 16, fontSize: 13, color: "var(--muted)",
+          display: "flex", justifyContent: "space-between", alignItems: "center",
+        }}>
+          <div>
+            <span style={{ fontWeight: 700, color: "var(--text)", marginRight: 8 }}>{stageInfo.icon} {stageInfo.label}</span>
+            {stageInfo.desc}
+            {stageInfo.id === 0 && " — 각 줄 소리 내어 읽고 ✓ (3회)"}
+            {stageInfo.id >= 1 && stageInfo.id <= 4 && " — 빈칸 클릭 → 정답"}
+            {stageInfo.id === 5 && " — 먼저 말하고 빈칸 클릭"}
+          </div>
+          {isRandomStage && (
+            <button onClick={shuffleBlanks} style={{
+              background: "var(--accent)", color: "#fff", border: "none", borderRadius: 8,
+              padding: "6px 14px", fontSize: 13, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0, marginLeft: 12,
+            }}>🔀 섞기</button>
+          )}
+        </div>
+
+        {stageInfo.id === 6 ? (
+          <QuickReview script={script} />
+        ) : (
+          <div>
+            {script.lines.map((line, i) => (
+              <LineBlock key={`${topic}-${stage}-${seed}-${i}`} line={line} lineIdx={i}
+                blankRatio={stageInfo.blankRatio} stageId={stageInfo.id}
+                readCount={readCounts[i] || 0} onLineRead={() => handleLineRead(i)} seed={seed} />
+            ))}
+          </div>
+        )}
+
+        {stage < 6 && (
+          <div style={{ textAlign: "center", marginTop: 24 }}>
+            <button onClick={() => { setStage(stage + 1); setReadCounts({}); setSeed(Date.now() % 100000); }}
+              disabled={stageInfo.id === 0 && !canAdvance}
+              style={{
+                background: canAdvance ? "var(--accent)" : "var(--border)",
+                color: canAdvance ? "#fff" : "var(--muted)",
+                border: "none", borderRadius: 10, padding: "12px 32px", fontSize: 15, fontWeight: 700,
+                cursor: canAdvance ? "pointer" : "not-allowed",
+              }}>다음 단계 →</button>
+          </div>
+        )}
+
+        {stage === 6 && (
+          <div style={{ textAlign: "center", marginTop: 24, padding: 24, background: "var(--done-bg)", borderRadius: 14, border: "1px solid var(--done-border)" }}>
+            <div style={{ fontSize: 36 }}>🎉</div>
+            <div style={{ fontSize: 18, fontWeight: 800, marginTop: 8 }}>준비 완료! Удачи, Алина!</div>
+            <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 4 }}>총 소요 시간: {fmt(elapsed)}</div>
+            <button onClick={() => { setTopic(null); resetTopic(); }} style={{
+              marginTop: 16, background: "var(--accent)", color: "#fff", border: "none", borderRadius: 8, padding: "10px 24px", fontSize: 14, fontWeight: 600, cursor: "pointer",
+            }}>다른 주제 연습하기</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
